@@ -1,0 +1,28 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Variables de entorno
+
+# VS Code
+.vscode/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Bases de datos locales
+*.sqlite3
+*.db
+
+# Logs
+*.log

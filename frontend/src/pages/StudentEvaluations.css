@@ -1,0 +1,141 @@
+.student-evaluations-page {
+  width: 100%;
+}
+
+.student-evaluation-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.student-evaluation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.student-evaluation-course,
+.student-evaluation-item {
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 14px;
+  background: #F8FAFC;
+  cursor: pointer;
+}
+
+.student-evaluation-course {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-evaluation-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.student-evaluation-course.active,
+.student-evaluation-item.active {
+  border-color: var(--color-primary);
+  background: #DBEAFE;
+}
+
+.student-evaluation-course strong,
+.student-evaluation-item strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.student-evaluation-course p,
+.student-evaluation-item p {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  line-height: 1.4;
+}
+
+.evaluation-answer-card {
+  margin-bottom: 24px;
+}
+
+.question-answer-box {
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 16px;
+  background: #F8FAFC;
+  margin-bottom: 14px;
+}
+
+.question-answer-box h4 {
+  margin: 0 0 6px;
+}
+
+.question-answer-box p {
+  margin: 0 0 12px;
+  color: var(--color-muted);
+}
+
+.options-answer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option-answer-item {
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.option-answer-item:hover {
+  border-color: var(--color-primary);
+}
+
+.finish-button {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.result-box {
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.result-box h3 {
+  margin: 0 0 6px;
+}
+
+.result-box p {
+  margin: 0;
+}
+
+.result-box.approved {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #BBF7D0;
+}
+
+.result-box.failed {
+  background: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
+}
+
+@media (max-width: 1100px) {
+  .student-evaluation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-evaluation-item {
+    flex-direction: column;
+  }
+}

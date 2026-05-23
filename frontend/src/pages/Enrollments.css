@@ -1,0 +1,42 @@
+.enrollments-page {
+  width: 100%;
+}
+
+.enrollments-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.enrollment-form label {
+  display: block;
+  margin: 13px 0 7px;
+  font-weight: 600;
+}
+
+.progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-bar {
+  width: 120px;
+  height: 10px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-success);
+  border-radius: 999px;
+}
+
+@media (max-width: 1100px) {
+  .enrollments-grid {
+    grid-template-columns: 1fr;
+  }
+}
