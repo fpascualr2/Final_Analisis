@@ -242,3 +242,7 @@
   background: #E5E7EB;
   color: #374151;
 }
+.modal-description {
+  color: var(--color-muted);
+  margin: 12px 0 18px;
+}

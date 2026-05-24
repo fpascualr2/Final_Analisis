@@ -8,6 +8,8 @@ function Users() {
   const [loading, setLoading] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const [usuarioEditando, setUsuarioEditando] = useState(null);
+  const [usuarioPassword, setUsuarioPassword] = useState(null);
+  const [nuevaPassword, setNuevaPassword] = useState("");
 
   const [form, setForm] = useState({
     id_organizacion: 1,
@@ -123,6 +125,38 @@ function Users() {
       setMensaje(error.response?.data?.detail || "No se pudo actualizar el usuario.");
     }
   };
+
+    const abrirCambiarPassword = (usuario) => {
+      setUsuarioPassword(usuario);
+      setNuevaPassword("");
+      setMensaje("");
+    };
+
+    const cerrarCambiarPassword = () => {
+      setUsuarioPassword(null);
+      setNuevaPassword("");
+    };
+
+    const cambiarPasswordUsuario = async (e) => {
+      e.preventDefault();
+      setMensaje("");
+
+      if (!nuevaPassword.trim()) {
+        setMensaje("Debes ingresar una nueva contraseña.");
+        return;
+      }
+
+      try {
+        await api.patch(`/usuarios/${usuarioPassword.id_usuario}/password`, {
+          nueva_password: nuevaPassword,
+        });
+
+        setMensaje("Contraseña actualizada correctamente.");
+        cerrarCambiarPassword();
+      } catch (error) {
+        setMensaje(error.response?.data?.detail || "No se pudo cambiar la contraseña.");
+      }
+    };
 
   const cambiarEstadoUsuario = async (usuario, nuevoEstado) => {
     const confirmar = confirm(`¿Deseas cambiar el estado del usuario a ${nuevoEstado}?`);
@@ -273,6 +307,35 @@ function Users() {
           </form>
         </div>
       )}
+      {usuarioPassword && (
+        <div className="modal-overlay">
+          <form className="card edit-modal" onSubmit={cambiarPasswordUsuario}>
+            <div className="modal-header">
+              <h3>Cambiar contraseña</h3>
+              <button type="button" className="icon-button" onClick={cerrarCambiarPassword}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="modal-description">
+              Usuario: <strong>{usuarioPassword.nombres} {usuarioPassword.apellidos}</strong>
+            </p>
+
+            <label>Nueva contraseña</label>
+            <input
+              className="input"
+              type="password"
+              value={nuevaPassword}
+              onChange={(e) => setNuevaPassword(e.target.value)}
+              required
+            />
+
+            <button className="btn-primary form-button" type="submit">
+              Guardar contraseña
+            </button>
+          </form>
+        </div>
+      )}
 
       <div className="users-grid">
         <form className="card user-form" onSubmit={crearUsuario}>
@@ -406,7 +469,12 @@ function Users() {
                               <Pencil size={15} />
                               Editar
                             </button>
-
+                            <button
+                                className="btn-edit-small"
+                                onClick={() => abrirCambiarPassword(usuario)}
+                              >
+                                Cambiar contraseña
+                            </button>
                             {usuario.estado === "ACTIVO" ? (
                               <button
                                 className="btn-warning-small"
