@@ -138,6 +138,18 @@ CREATE TABLE progreso_lecciones (
     CONSTRAINT uq_progreso_usuario_leccion UNIQUE (id_usuario, id_leccion)
 );
 
+CREATE TABLE password_reset_tokens (
+    id_token INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    token VARCHAR(255) NOT NULL UNIQUE,
+    usado BOOLEAN DEFAULT FALSE,
+    fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP,
+    fecha_expiracion DATETIME NOT NULL,
+
+    CONSTRAINT fk_reset_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
+);
 -- EVALUACIONES
 
 CREATE TABLE evaluaciones (
@@ -243,3 +255,4 @@ CREATE TABLE bitacora_actividad (
     CONSTRAINT fk_bitacora_usuario
         FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
+

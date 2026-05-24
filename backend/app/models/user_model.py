@@ -49,3 +49,15 @@ class Usuario(Base):
 
     rol = relationship("Rol", back_populates="usuarios")
     organizacion = relationship("Organizacion", back_populates="usuarios")
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    id_token = Column(Integer, primary_key=True, index=True)
+    id_usuario = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=False)
+    token = Column(String(255), unique=True, nullable=False)
+    usado = Column(Integer, default=0)
+    fecha_creacion = Column(DateTime, server_default=func.now())
+    fecha_expiracion = Column(DateTime, nullable=False)
+
+    usuario = relationship("Usuario")

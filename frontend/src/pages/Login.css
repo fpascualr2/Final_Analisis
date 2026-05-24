@@ -99,3 +99,9 @@
     display: none;
   }
 }
+.forgot-password-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--color-primary);
+  font-weight: 700;
+}

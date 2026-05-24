@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../api/api";
 import { GraduationCap } from "lucide-react";
 import "./Login.css";
+import { Link } from "react-router-dom";
 
 function Login() {
   const navigate = useNavigate();
@@ -78,7 +79,10 @@ function Login() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-
+          <Link className="forgot-password-link" to="/forgot-password">
+            ¿Olvidaste tu contraseña?
+          </Link>
+          
           <button className="btn-primary login-button" type="submit" disabled={loading}>
             {loading ? "Ingresando..." : "Ingresar"}
           </button>

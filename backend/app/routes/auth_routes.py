@@ -4,11 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.user_model import Usuario
+from app.models.user_model import Usuario, PasswordResetToken
+from app.schemas.user_schema import ForgotPasswordRequest, ResetPasswordRequest
 from app.schemas.user_schema import LoginRequest, TokenResponse, UsuarioResponse
-from app.auth.security import verificar_password, crear_access_token
+from app.auth.security import verificar_password, crear_access_token, generar_password_hash
 from app.auth.dependencies import obtener_usuario_actual
 from app.config import settings
+from datetime import datetime, timedelta
+import secrets
 
 
 router = APIRouter(
@@ -80,6 +83,98 @@ def obtener_mi_usuario(
         "estado": usuario_actual.estado,
         "rol": usuario_actual.rol.nombre,
         "organizacion": usuario_actual.organizacion.nombre
+    }
+
+@router.post("/forgot-password")
+def forgot_password(
+    datos: ForgotPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    usuario = db.query(Usuario).filter(
+        Usuario.correo == datos.correo
+    ).first()
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No existe un usuario activo con ese correo."
+        )
+
+    if usuario.estado != "ACTIVO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El usuario no se encuentra activo."
+        )
+
+    token = secrets.token_urlsafe(32)
+
+    nuevo_token = PasswordResetToken(
+        id_usuario=usuario.id_usuario,
+        token=token,
+        usado=0,
+        fecha_expiracion=datetime.now() + timedelta(minutes=30)
+    )
+
+    db.add(nuevo_token)
+    db.commit()
+
+    return {
+        "mensaje": "Se generó un token de recuperación. En producción se enviaría por correo electrónico.",
+        "token_recuperacion": token,
+        "expira_en_minutos": 30
+    }
+
+
+@router.post("/reset-password")
+def reset_password(
+    datos: ResetPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    registro_token = db.query(PasswordResetToken).filter(
+        PasswordResetToken.token == datos.token
+    ).first()
+
+    if not registro_token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Token inválido."
+        )
+
+    if registro_token.usado:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Este token ya fue utilizado."
+        )
+
+    if registro_token.fecha_expiracion < datetime.now():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El token ya expiró."
+        )
+
+    usuario = db.query(Usuario).filter(
+        Usuario.id_usuario == registro_token.id_usuario
+    ).first()
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no encontrado."
+        )
+
+    if usuario.estado != "ACTIVO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El usuario no se encuentra activo."
+        )
+
+    usuario.password_hash = generar_password_hash(datos.nueva_password)
+    registro_token.usado = 1
+
+    db.commit()
+
+    return {
+        "mensaje": "Contraseña restablecida correctamente."
     }
 
 from pydantic import BaseModel, EmailStr

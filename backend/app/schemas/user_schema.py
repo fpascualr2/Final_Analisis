@@ -45,3 +45,19 @@ class UsuarioUpdate(BaseModel):
 
 class UsuarioCambiarPassword(BaseModel):
     nueva_password: str
+
+class PerfilUpdate(BaseModel):
+    nombres: Optional[str] = None
+    apellidos: Optional[str] = None
+    telefono: Optional[str] = None
+
+class CambiarPasswordPerfil(BaseModel):
+    password_actual: str
+    nueva_password: str
+
+class ForgotPasswordRequest(BaseModel):
+    correo: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    nueva_password: str

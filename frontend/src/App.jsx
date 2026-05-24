@@ -14,13 +14,17 @@ import Evaluations from "./pages/Evaluations";
 import Reports from "./pages/Reports";
 import StudentCourses from "./pages/StudentCourses";
 import StudentEvaluations from "./pages/StudentEvaluations";
+import Profile from "./pages/Profile";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
-
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route
           element={
             <ProtectedRoute>
@@ -36,7 +40,7 @@ function App() {
               </RoleRoute>
             }
           />
-
+          <Route path="/perfil" element={<Profile />} />
           <Route
             path="/usuarios"
             element={

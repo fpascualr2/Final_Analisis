@@ -7,9 +7,11 @@ from app.schemas.user_schema import (
     UsuarioCreate,
     UsuarioUpdate,
     UsuarioResponse,
-    UsuarioCambiarPassword
+    UsuarioCambiarPassword,
+    PerfilUpdate,
+    CambiarPasswordPerfil
 )
-from app.auth.security import generar_password_hash
+from app.auth.security import generar_password_hash, verificar_password
 from app.auth.dependencies import obtener_usuario_actual, requerir_admin
 
 
@@ -58,6 +60,54 @@ def listar_estudiantes(
     ).order_by(Usuario.nombres.asc()).all()
 
     return [usuario_a_response(usuario) for usuario in estudiantes]
+
+@router.get("/perfil/me", response_model=UsuarioResponse)
+def obtener_perfil(
+    usuario_actual: Usuario = Depends(obtener_usuario_actual)
+):
+    return usuario_a_response(usuario_actual)
+
+
+@router.put("/perfil/me", response_model=UsuarioResponse)
+def actualizar_perfil(
+    datos: PerfilUpdate,
+    db: Session = Depends(get_db),
+    usuario_actual: Usuario = Depends(obtener_usuario_actual)
+):
+    if datos.nombres is not None:
+        usuario_actual.nombres = datos.nombres
+
+    if datos.apellidos is not None:
+        usuario_actual.apellidos = datos.apellidos
+
+    if datos.telefono is not None:
+        usuario_actual.telefono = datos.telefono
+
+    db.commit()
+    db.refresh(usuario_actual)
+
+    return usuario_a_response(usuario_actual)
+
+
+@router.patch("/perfil/password")
+def cambiar_password_perfil(
+    datos: CambiarPasswordPerfil,
+    db: Session = Depends(get_db),
+    usuario_actual: Usuario = Depends(obtener_usuario_actual)
+):
+    if not verificar_password(datos.password_actual, usuario_actual.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La contraseña actual no es correcta."
+        )
+
+    usuario_actual.password_hash = generar_password_hash(datos.nueva_password)
+
+    db.commit()
+
+    return {
+        "mensaje": "Contraseña actualizada correctamente."
+    }
 
 @router.get("/{id_usuario}", response_model=UsuarioResponse)
 def obtener_usuario(

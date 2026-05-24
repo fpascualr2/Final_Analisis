@@ -8,6 +8,7 @@ import {
   BarChart3,
   LogOut,
   UserCheck,
+  UserCircle,
 } from "lucide-react";
 import "./DashboardLayout.css";
 
@@ -59,6 +60,11 @@ function DashboardLayout() {
         label: "Reportes",
         icon: <BarChart3 size={20} />,
       },
+      //{
+        //path: "/perfil",
+        //label: "Mi perfil",
+        //icon: <UserCircle size={20} />,
+      //},
     ],
 
     INSTRUCTOR: [
@@ -92,6 +98,11 @@ function DashboardLayout() {
         label: "Reportes",
         icon: <BarChart3 size={20} />,
       },
+      {
+        path: "/perfil",
+        label: "Mi perfil",
+        icon: <UserCircle size={20} />,
+      },
     ],
 
     ESTUDIANTE: [
@@ -104,6 +115,11 @@ function DashboardLayout() {
         path: "/mis-evaluaciones",
         label: "Mis evaluaciones",
         icon: <ClipboardList size={20} />,
+      },
+      {
+        path: "/perfil",
+        label: "Mi perfil",
+        icon: <UserCircle size={20} />,
       },
     ],
 
