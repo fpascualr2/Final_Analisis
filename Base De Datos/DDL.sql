@@ -36,7 +36,7 @@ CREATE TABLE usuarios (
     correo VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     telefono VARCHAR(30),
-    estado ENUM('ACTIVO', 'INACTIVO', 'BLOQUEADO') DEFAULT 'ACTIVO',
+    estado ENUM('ACTIVO', 'INACTIVO', 'BLOQUEADO', 'DADO_BAJA') DEFAULT 'ACTIVO',
     ultimo_login DATETIME NULL,
     fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -47,6 +47,7 @@ CREATE TABLE usuarios (
     CONSTRAINT fk_usuarios_rol
         FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );
+USE Final_Analisis;
 
 CREATE TABLE cursos (
     id_curso INT AUTO_INCREMENT PRIMARY KEY,

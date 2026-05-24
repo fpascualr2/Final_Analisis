@@ -42,7 +42,7 @@ class Usuario(Base):
     correo = Column(String(150), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     telefono = Column(String(30))
-    estado = Column(Enum("ACTIVO", "INACTIVO", "BLOQUEADO"), default="ACTIVO")
+    estado = Column(Enum("ACTIVO", "INACTIVO", "BLOQUEADO", "DADO_BAJA"), default="ACTIVO")
     ultimo_login = Column(DateTime, nullable=True)
     fecha_creacion = Column(DateTime, server_default=func.now())
     fecha_actualizacion = Column(DateTime, server_default=func.now(), onupdate=func.now())

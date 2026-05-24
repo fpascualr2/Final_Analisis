@@ -155,6 +155,21 @@ def actualizar_usuario(
             detail="Usuario no encontrado."
         )
 
+    # Validar y actualizar correo
+    if datos.correo is not None:
+        correo_existente = db.query(Usuario).filter(
+            Usuario.correo == datos.correo,
+            Usuario.id_usuario != id_usuario
+        ).first()
+
+        if correo_existente:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ya existe otro usuario registrado con este correo."
+            )
+
+        usuario.correo = datos.correo
+
     if datos.id_rol is not None:
         rol = db.query(Rol).filter(Rol.id_rol == datos.id_rol).first()
 
@@ -176,12 +191,12 @@ def actualizar_usuario(
         usuario.telefono = datos.telefono
 
     if datos.estado is not None:
-        estados_validos = ["ACTIVO", "INACTIVO", "BLOQUEADO"]
+        estados_validos = ["ACTIVO", "INACTIVO", "BLOQUEADO", "DADO_BAJA"]
 
         if datos.estado not in estados_validos:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Estado inválido. Usa ACTIVO, INACTIVO o BLOQUEADO."
+                detail="Estado inválido. Usa ACTIVO, INACTIVO, BLOQUEADO o DADO_BAJA."
             )
 
         usuario.estado = datos.estado
@@ -190,7 +205,6 @@ def actualizar_usuario(
     db.refresh(usuario)
 
     return usuario_a_response(usuario)
-
 
 @router.patch("/{id_usuario}/desactivar", response_model=UsuarioResponse)
 def desactivar_usuario(
@@ -267,12 +281,84 @@ def eliminar_usuario(
     if usuario.id_usuario == usuario_actual.id_usuario:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No puedes eliminar tu propio usuario administrador."
+            detail="No puedes eliminar o dar de baja tu propio usuario administrador."
         )
+
+    tiene_relaciones = False
+
+    from app.models.course_model import Curso
+    from app.models.enrollment_model import Inscripcion, ProgresoLeccion
+    from app.models.evaluation_model import IntentoEvaluacion, RespuestaEstudiante
+
+    total_cursos = db.query(Curso).filter(
+        Curso.id_instructor == id_usuario
+    ).count()
+
+    total_inscripciones = db.query(Inscripcion).filter(
+        Inscripcion.id_usuario == id_usuario
+    ).count()
+
+    total_progreso = db.query(ProgresoLeccion).filter(
+        ProgresoLeccion.id_usuario == id_usuario
+    ).count()
+
+    total_intentos = db.query(IntentoEvaluacion).filter(
+        IntentoEvaluacion.id_usuario == id_usuario
+    ).count()
+
+    total_respuestas = db.query(RespuestaEstudiante).join(IntentoEvaluacion).filter(
+        IntentoEvaluacion.id_usuario == id_usuario
+    ).count()
+
+    if (
+        total_cursos > 0 or
+        total_inscripciones > 0 or
+        total_progreso > 0 or
+        total_intentos > 0 or
+        total_respuestas > 0
+    ):
+        tiene_relaciones = True
+
+    if tiene_relaciones:
+        usuario.estado = "DADO_BAJA"
+        db.commit()
+
+        return {
+            "mensaje": "El usuario tiene historial en el sistema. Se aplicó baja lógica."
+        }
 
     db.delete(usuario)
     db.commit()
 
     return {
-        "mensaje": "Usuario eliminado correctamente."
+        "mensaje": "Usuario eliminado físicamente porque no tenía historial relacionado."
     }
+
+@router.patch("/{id_usuario}/reactivar", response_model=UsuarioResponse)
+def reactivar_usuario(
+    id_usuario: int,
+    db: Session = Depends(get_db),
+    usuario_actual: Usuario = Depends(requerir_admin)
+):
+    usuario = db.query(Usuario).filter(
+        Usuario.id_usuario == id_usuario
+    ).first()
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no encontrado."
+        )
+
+    if usuario.estado == "ACTIVO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El usuario ya se encuentra activo."
+        )
+
+    usuario.estado = "ACTIVO"
+
+    db.commit()
+    db.refresh(usuario)
+
+    return usuario_a_response(usuario)

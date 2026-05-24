@@ -39,6 +39,7 @@ class UsuarioUpdate(BaseModel):
     id_rol: Optional[int] = None
     nombres: Optional[str] = None
     apellidos: Optional[str] = None
+    correo: Optional[EmailStr] = None
     telefono: Optional[str] = None
     estado: Optional[str] = None
 
