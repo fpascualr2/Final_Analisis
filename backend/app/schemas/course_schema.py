@@ -23,6 +23,8 @@ class CursoUpdate(BaseModel):
 
 class CursoResponse(BaseModel):
     id_curso: int
+    id_instructor: int
+    id_organizacion: int
     organizacion: str
     instructor: str
     titulo: str
@@ -31,7 +33,4 @@ class CursoResponse(BaseModel):
     nivel: str
     estado: str
     fecha_publicacion: Optional[datetime] = None
-    fecha_creacion: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
+    fecha_creacion: datetime

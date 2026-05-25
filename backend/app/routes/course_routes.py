@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.user_model import Usuario, Rol, Organizacion
+from app.models.user_model import Usuario, Organizacion
 from app.models.course_model import Curso
 from app.schemas.course_schema import CursoCreate, CursoUpdate, CursoResponse
 from app.auth.dependencies import obtener_usuario_actual
@@ -19,6 +19,8 @@ router = APIRouter(
 def curso_a_response(curso: Curso):
     return {
         "id_curso": curso.id_curso,
+        "id_instructor": curso.id_instructor,
+        "id_organizacion": curso.id_organizacion,
         "organizacion": curso.organizacion.nombre,
         "instructor": f"{curso.instructor.nombres} {curso.instructor.apellidos}",
         "titulo": curso.titulo,
@@ -42,12 +44,12 @@ def validar_nivel(nivel: str):
 
 
 def validar_estado(estado: str):
-    estados_validos = ["BORRADOR", "PUBLICADO", "INACTIVO"]
+    estados_validos = ["BORRADOR", "PUBLICADO", "INACTIVO", "DADO_BAJA"]
 
     if estado not in estados_validos:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Estado inválido. Usa BORRADOR, PUBLICADO o INACTIVO."
+            detail="Estado inválido. Usa BORRADOR, PUBLICADO, INACTIVO o DADO_BAJA."
         )
 
 
@@ -60,6 +62,12 @@ def validar_instructor(db: Session, id_instructor: int):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Instructor no encontrado."
+        )
+
+    if instructor.estado != "ACTIVO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El instructor asignado debe estar activo."
         )
 
     if instructor.rol.nombre not in ["INSTRUCTOR", "ADMINISTRADOR"]:
@@ -118,6 +126,12 @@ def obtener_curso(
             detail="Curso no encontrado."
         )
 
+    if curso.estado == "DADO_BAJA" and usuario_actual.rol.nombre not in ["ADMINISTRADOR", "INSTRUCTOR"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permiso para consultar este curso."
+        )
+
     if usuario_actual.rol.nombre == "ESTUDIANTE" and curso.estado != "PUBLICADO":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -157,7 +171,7 @@ def crear_curso(
             detail="La organización indicada no existe."
         )
 
-    instructor = validar_instructor(db, datos.id_instructor)
+    validar_instructor(db, datos.id_instructor)
 
     if usuario_actual.rol.nombre == "INSTRUCTOR" and datos.id_instructor != usuario_actual.id_usuario:
         raise HTTPException(
@@ -205,7 +219,19 @@ def actualizar_curso(
             detail="No tienes permiso para editar este curso."
         )
 
+    if curso.estado == "DADO_BAJA":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes editar un curso dado de baja. Primero debes reactivarlo."
+        )
+
     if datos.id_instructor is not None:
+        if usuario_actual.rol.nombre != "ADMINISTRADOR":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo un administrador puede cambiar el instructor del curso."
+            )
+
         validar_instructor(db, datos.id_instructor)
         curso.id_instructor = datos.id_instructor
 
@@ -224,6 +250,13 @@ def actualizar_curso(
 
     if datos.estado is not None:
         validar_estado(datos.estado)
+
+        if datos.estado == "DADO_BAJA":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No puedes dar de baja desde edición. Usa la opción Dar de baja."
+            )
+
         curso.estado = datos.estado
 
         if datos.estado == "PUBLICADO":
@@ -257,6 +290,12 @@ def publicar_curso(
             detail="No tienes permiso para publicar este curso."
         )
 
+    if curso.estado == "DADO_BAJA":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes publicar un curso dado de baja. Primero debes reactivarlo."
+        )
+
     curso.estado = "PUBLICADO"
     curso.fecha_publicacion = datetime.now()
 
@@ -288,6 +327,12 @@ def desactivar_curso(
             detail="No tienes permiso para desactivar este curso."
         )
 
+    if curso.estado == "DADO_BAJA":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El curso ya está dado de baja."
+        )
+
     curso.estado = "INACTIVO"
 
     db.commit()
@@ -312,15 +357,104 @@ def eliminar_curso(
             detail="Curso no encontrado."
         )
 
-    if not puede_gestionar_curso(usuario_actual, curso):
+    if usuario_actual.rol.nombre not in ["ADMINISTRADOR", "INSTRUCTOR"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tienes permiso para eliminar este curso."
+            detail="No tienes permiso para eliminar cursos."
         )
+
+    if usuario_actual.rol.nombre == "INSTRUCTOR" and curso.id_instructor != usuario_actual.id_usuario:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes eliminar cursos de otro instructor."
+        )
+
+    if curso.estado == "DADO_BAJA":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El curso ya se encuentra dado de baja."
+        )
+
+    from app.models.content_model import Modulo, Leccion
+    from app.models.enrollment_model import Inscripcion
+    from app.models.evaluation_model import Evaluacion
+
+    total_modulos = db.query(Modulo).filter(
+        Modulo.id_curso == id_curso
+    ).count()
+
+    total_lecciones = db.query(Leccion).join(Modulo).filter(
+        Modulo.id_curso == id_curso
+    ).count()
+
+    total_inscripciones = db.query(Inscripcion).filter(
+        Inscripcion.id_curso == id_curso
+    ).count()
+
+    total_evaluaciones = db.query(Evaluacion).filter(
+        Evaluacion.id_curso == id_curso
+    ).count()
+
+    tiene_relaciones = (
+        total_modulos > 0 or
+        total_lecciones > 0 or
+        total_inscripciones > 0 or
+        total_evaluaciones > 0
+    )
+
+    if tiene_relaciones:
+        curso.estado = "DADO_BAJA"
+        db.commit()
+
+        return {
+            "mensaje": "El curso tiene historial relacionado. Se aplicó baja lógica."
+        }
 
     db.delete(curso)
     db.commit()
 
     return {
-        "mensaje": "Curso eliminado correctamente."
+        "mensaje": "Curso eliminado físicamente porque no tenía historial relacionado."
     }
+
+
+@router.patch("/{id_curso}/reactivar", response_model=CursoResponse)
+def reactivar_curso(
+    id_curso: int,
+    db: Session = Depends(get_db),
+    usuario_actual: Usuario = Depends(obtener_usuario_actual)
+):
+    curso = db.query(Curso).filter(
+        Curso.id_curso == id_curso
+    ).first()
+
+    if not curso:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Curso no encontrado."
+        )
+
+    if usuario_actual.rol.nombre not in ["ADMINISTRADOR", "INSTRUCTOR"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permiso para reactivar cursos."
+        )
+
+    if usuario_actual.rol.nombre == "INSTRUCTOR" and curso.id_instructor != usuario_actual.id_usuario:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes reactivar cursos de otro instructor."
+        )
+
+    if curso.estado != "DADO_BAJA":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo se pueden reactivar cursos dados de baja."
+        )
+
+    curso.estado = "BORRADOR"
+
+    db.commit()
+    db.refresh(curso)
+
+    return curso_a_response(curso)

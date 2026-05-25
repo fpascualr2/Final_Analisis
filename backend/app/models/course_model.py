@@ -16,7 +16,8 @@ class Curso(Base):
     descripcion = Column(Text)
     categoria = Column(String(100))
     nivel = Column(Enum("BASICO", "INTERMEDIO", "AVANZADO"), default="BASICO")
-    estado = Column(Enum("BORRADOR", "PUBLICADO", "INACTIVO"), default="BORRADOR")
+    estado = Column(Enum("BORRADOR", "PUBLICADO", "INACTIVO", "DADO_BAJA"),default="BORRADOR"
+)
 
     fecha_publicacion = Column(DateTime, nullable=True)
     fecha_creacion = Column(DateTime, server_default=func.now())
